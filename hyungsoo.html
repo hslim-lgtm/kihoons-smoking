@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TRAZE 12-A // 형수 생존 모니터 & 정자 현미경</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Consolas", "Arial", "Malgun Gothic", sans-serif; user-select: none; }
+  body {
+    background-color: #080a0f;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 12px;
+  }
+
+  /* 전체 레이아웃: 좌측 응급모니터 + 우측 공동묘지 */
+  .main-arena {
+    display: flex;
+    gap: 14px;
+    width: 100%;
+    max-width: 1200px;
+    align-items: stretch;
+  }
+
+  /* ================= 1. 좌측: 응급실 모니터 ================= */
+  .device-wrapper {
+    position: relative;
+    flex: 2.05;
+    background: linear-gradient(180deg, #e5e4df 0%, #d4d2cb 100%);
+    border-radius: 20px 20px 16px 16px;
+    padding: 16px 18px 14px 18px;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.9), inset 0 2px 3px rgba(255, 255, 255, 0.8);
+    border: 2px solid #b5b2a8;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .alarm-beacon {
+    position: absolute;
+    top: -4px;
+    right: 24px;
+    width: 40px;
+    height: 14px;
+    background-color: #dc2626;
+    border-radius: 4px 12px 2px 2px;
+    animation: beaconFlash 1s infinite;
+  }
+  @keyframes beaconFlash {
+    0%, 100% { background-color: #ef4444; box-shadow: 0 0 18px #ef4444; }
+    50% { background-color: #7f1d1d; box-shadow: none; }
+  }
+
+  .device-top-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    padding: 0 4px;
+  }
+  .patient-badge { font-size: 12px; font-weight: 900; color: #1e293b; }
+  .model-name { font-size: 15px; font-weight: 900; color: #b91c1c; letter-spacing: 1px; }
+
+  .lcd-screen {
+    background-color: #020305;
+    border: 5px solid #1e2229;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .lcd-status-bar {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr 1fr;
+    background-color: #c2b280;
+    color: #090d16;
+    font-size: 10.5px;
+    font-weight: 900;
+    height: 21px;
+    align-items: center;
+  }
+  .status-left { padding-left: 8px; text-align: left; }
+  .status-center {
+    background-color: #b91c1c;
+    color: #ffffff;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: alarmBlink 1.2s infinite;
+  }
+  @keyframes alarmBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+  .status-right { padding-right: 8px; text-align: right; }
+
+  .lcd-body {
+    display: grid;
+    grid-template-columns: 1.9fr 1fr;
+    min-height: 380px;
+  }
+
+  .lcd-left {
+    border-right: 1px solid #262b33;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* 상단 듀얼 생체 모니터: 좌측 심전도(ECG) + 우측 정자 현미경(SPERM SCAN) */
+  .bio-dual-panel {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 8px;
+    border-bottom: 1px solid #1e293b;
+    padding-bottom: 8px;
+  }
+  .bio-box {
+    background-color: #04070c;
+    border: 1px solid #1e293b;
+    border-radius: 6px;
+    padding: 6px;
+    position: relative;
+  }
+  .bio-box.sperm-box {
+    border-color: #065f46;
+    background: radial-gradient(circle at center, #051f18 0%, #020806 100%);
+  }
+  .wave-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9.5px;
+    font-weight: 900;
+    color: #22c55e;
+    margin-bottom: 4px;
+  }
+  .sperm-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9.5px;
+    font-weight: 900;
+    color: #34d399;
+    margin-bottom: 4px;
+  }
+  canvas#ecgCanvas { width: 100%; height: 86px; display: block; }
+  canvas#spermCanvas {
+    width: 100%;
+    height: 86px;
+    display: block;
+    border-radius: 4px;
+    border: 1px solid rgba(52, 211, 153, 0.25);
+  }
+  .sperm-overlay-tag {
+    position: absolute;
+    bottom: 9px;
+    right: 10px;
+    font-size: 9px;
+    font-weight: 900;
+    color: #a7f3d0;
+    background: rgba(0, 0, 0, 0.72);
+    padding: 1px 5px;
+    border-radius: 3px;
+    pointer-events: none;
+  }
+  .sperm-warn-tag {
+    position: absolute;
+    bottom: 9px;
+    left: 10px;
+    font-size: 8.5px;
+    font-weight: 900;
+    color: #f87171;
+    background: rgba(127, 29, 29, 0.65);
+    padding: 1px 5px;
+    border-radius: 3px;
+    pointer-events: none;
+    animation: alarmBlink 1s infinite;
+  }
+
+  .main-timer-wrap { margin: 2px 0; }
+  .timer-caption {
+    font-size: 10px;
+    color: #22c55e;
+    font-weight: 900;
+    margin-bottom: 5px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .five-grid {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr 0.95fr 1.15fr 1.15fr;
+    gap: 5px;
+  }
+  .t-box {
+    background-color: #070b10;
+    border: 1px solid #1e293b;
+    border-radius: 6px;
+    padding: 11px 2px;
+    text-align: center;
+  }
+  .t-box.sec { border-color: #16a34a; }
+  .t-box.ms { border-color: #22c55e; background-color: #03170d; }
+  .t-box.ns { border-color: #4ade80; background-color: #052616; box-shadow: inset 0 0 10px rgba(74, 222, 128, 0.25); }
+  .t-num {
+    font-size: clamp(22px, 3.2vw, 34px);
+    font-weight: 900;
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .t-box.sec .t-num { color: #86efac; }
+  .t-box.ms .t-num { color: #4ade80; }
+  .t-box.ns .t-num { color: #bbf7d0; text-shadow: 0 0 8px rgba(74, 222, 128, 0.8); }
+  .t-unit { font-size: 9px; color: #94a3b8; margin-top: 5px; font-weight: 800; }
+
+  .cumul-grid {
+    display: grid;
+    grid-template-columns: 0.9fr 1fr 1.45fr;
+    gap: 5px;
+  }
+  .c-box {
+    background-color: #060a0f;
+    border: 1px solid #1e293b;
+    border-radius: 6px;
+    padding: 7px 6px;
+    text-align: right;
+  }
+  .c-box.micro { border-color: #15803d; }
+  .c-label { font-size: 9px; color: #94a3b8; text-align: left; margin-bottom: 2px; font-weight: 800; }
+  .c-val { font-size: clamp(13px, 2vw, 18px); font-weight: 900; color: #38bdf8; font-variant-numeric: tabular-nums; }
+  .c-box.sec .c-val { color: #facc15; }
+  .c-box.micro .c-val { color: #4ade80; }
+
+  .lcd-right { display: flex; flex-direction: column; }
+  .param-block {
+    flex: 1;
+    border-bottom: 1px solid #262b33;
+    padding: 7px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .param-block:last-child { border-bottom: none; }
+  .param-top { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 900; }
+  .param-main { font-size: clamp(22px, 3vw, 31px); font-weight: 900; text-align: right; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .param-sub { font-size: 10px; text-align: right; opacity: 0.9; font-weight: 700; }
+
+  .p-green { color: #22c55e; }
+  .p-cyan { color: #22d3ee; }
+  .p-yellow { color: #facc15; }
+  .p-white { color: #f8fafc; }
+
+  .lcd-bottom-bar {
+    display: grid;
+    grid-template-columns: 1.6fr repeat(4, 1fr);
+    background-color: #c2b280;
+    color: #090d16;
+    font-size: 9.5px;
+    font-weight: 900;
+    height: 17px;
+    align-items: center;
+    text-align: center;
+  }
+  .lcd-bottom-bar span { border-right: 1px solid rgba(0, 0, 0, 0.25); white-space: nowrap; overflow: hidden; }
+
+  .device-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+    padding: 0 6px;
+  }
+  .hw-buttons { display: flex; gap: 7px; align-items: center; }
+  .hw-btn-group { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .hw-label { font-size: 8.5px; font-weight: 900; color: #475569; }
+  .hw-btn {
+    width: 42px;
+    height: 22px;
+    background: linear-gradient(180deg, #b8b5ad, #9e9b93);
+    border: 1px solid #64748b;
+    border-radius: 5px;
+    box-shadow: 0 2px 0 #475569;
+    cursor: pointer;
+    font-size: 10px;
+    font-weight: 900;
+    color: #1e293b;
+  }
+  .hw-btn:active { transform: translateY(2px); box-shadow: none; }
+  .hw-btn.power { background: linear-gradient(180deg, #dc2626, #991b1b); color: #ffffff; border-color: #7f1d1d; }
+  .brand-logo { font-size: 17px; font-weight: 900; color: #ffffff; text-shadow: 0 1px 2px rgba(0,0,0,0.5); letter-spacing: 2px; }
+  .hw-dial { width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #e2e8f0, #94a3b8); border: 2px solid #64748b; }
+
+  /* ================= 2. 우측: 공동묘지 (무덤 봉분 + 비석 세트) ================= */
+  .cemetery-panel {
+    flex: 1.1;
+    min-width: 330px;
+    background: radial-gradient(circle at 50% 0%, #1e293b 0%, #0b0f14 55%, #070a08 100%);
+    border: 2px solid #334155;
+    border-top: 4px solid #94a3b8;
+    border-radius: 16px;
+    padding: 14px 12px;
+    color: #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.9);
+    position: relative;
+  }
+  .cemetery-header {
+    text-align: center;
+    border-bottom: 1px solid #1e293b;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+  }
+  .cemetery-title { font-size: 15px; font-weight: 900; color: #f8fafc; letter-spacing: 1px; }
+  .cemetery-sub { font-size: 10.5px; color: #94a3b8; margin-top: 2px; }
+
+  .grave-yard {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-height: 430px;
+    padding: 4px 4px 10px 4px;
+  }
+
+  .grave-empty {
+    flex: 1;
+    min-height: 220px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border: 1px dashed #2d3b32;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #0b1220 0%, #0f1c14 100%);
+    padding: 20px 14px;
+  }
+  .grave-empty-icon { font-size: 34px; margin-bottom: 8px; }
+  .grave-empty-title { font-size: 14px; font-weight: 900; color: #4ade80; letter-spacing: 1px; }
+  .grave-empty-sub { font-size: 11px; color: #94a3b8; margin-top: 6px; line-height: 1.6; }
+
+  .grave-scene {
+    background: linear-gradient(180deg, #111827 0%, #0f1c14 70%, #16261a 100%);
+    border: 1px solid #2d3b32;
+    border-radius: 14px;
+    padding: 14px 10px 0 10px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.8);
+  }
+  .moon-glow {
+    position: absolute;
+    top: 10px;
+    right: 14px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fef08a 20%, rgba(254, 240, 138, 0) 75%);
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  .tomb-and-mound {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 6px;
+    position: relative;
+    z-index: 2;
+  }
+  .mound-visual {
+    flex: 1;
+    min-width: 115px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .mound-dome {
+    width: 100%;
+    height: 82px;
+    background: radial-gradient(ellipse at 50% 25%, #4d7c0f 0%, #365314 45%, #1a2e05 85%, #0f1a04 100%);
+    border-top: 3px solid #65a30d;
+    border-left: 1px solid #3f6212;
+    border-right: 1px solid #1a2e05;
+    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    box-shadow: inset 0 8px 16px rgba(163, 230, 53, 0.22), 0 -4px 15px rgba(0, 0, 0, 0.6);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding-top: 14px;
+  }
+  .mound-cross { font-size: 16px; color: #d9f99d; text-shadow: 0 2px 4px rgba(0,0,0,0.9); font-weight: 900; }
+  .mound-tag {
+    font-size: 9.5px;
+    font-weight: 900;
+    color: #bef264;
+    background: rgba(0, 0, 0, 0.55);
+    padding: 2px 7px;
+    border-radius: 999px;
+    margin-top: 4px;
+  }
+
+  .stone-visual {
+    flex: 1.35;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .tombstone {
+    width: 100%;
+    background: linear-gradient(165deg, #64748b 0%, #475569 45%, #334155 85%, #1e293b 100%);
+    border: 2px solid #94a3b8;
+    border-bottom: none;
+    border-radius: 42px 42px 2px 2px;
+    padding: 12px 10px 10px 10px;
+    text-align: center;
+    box-shadow: -4px 6px 16px rgba(0, 0, 0, 0.85), inset 0 2px 4px rgba(255, 255, 255, 0.3);
+  }
+  .stone-rip { font-size: 9.5px; font-weight: 900; color: #e2e8f0; letter-spacing: 1.5px; }
+  .stone-name { font-size: 16px; font-weight: 900; color: #ffffff; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.95); margin: 2px 0; }
+  .stone-date { font-size: 9.5px; color: #cbd5e1; margin-bottom: 5px; }
+  .stone-record {
+    display: inline-block;
+    background-color: #090d16;
+    border: 1px solid #ef4444;
+    color: #fca5a5;
+    font-size: 10.5px;
+    font-weight: 900;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-bottom: 7px;
+  }
+  .stone-will {
+    background-color: rgba(9, 13, 22, 0.78);
+    border-left: 3px solid #facc15;
+    padding: 6px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 900;
+    color: #fef08a;
+    line-height: 1.35;
+    text-align: left;
+    word-break: keep-all;
+  }
+  .will-tag { font-size: 9px; color: #94a3b8; display: block; margin-bottom: 2px; font-weight: 700; }
+  .stone-pedestal {
+    width: 106%;
+    height: 10px;
+    background: linear-gradient(180deg, #475569, #1e293b);
+    border: 1px solid #64748b;
+    border-radius: 2px;
+  }
+  .cemetery-ground {
+    margin: 0 -10px;
+    height: 18px;
+    background: linear-gradient(180deg, #27401c 0%, #14240e 100%);
+    border-top: 2px solid #4d7c0f;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    font-size: 10px;
+    color: #a3e635;
+  }
+  .cemetery-footer {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed #334155;
+    font-size: 10px;
+    color: #64748b;
+    text-align: center;
+  }
+
+  /* 설정 및 유언 작성 모달 */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    justify-content: center;
+    align-items: center;
+    z-index: 99;
+  }
+  .modal-box {
+    background: #0f172a;
+    border: 2px solid #22c55e;
+    border-radius: 12px;
+    padding: 18px;
+    width: 320px;
+    color: #f8fafc;
+    text-align: center;
+  }
+  .modal-box.death-modal { border-color: #ef4444; }
+  .modal-box h3 { font-size: 14px; margin-bottom: 8px; color: #4ade80; }
+  .modal-box.death-modal h3 { color: #f87171; }
+  .modal-desc { font-size: 11px; color: #cbd5e1; margin-bottom: 10px; line-height: 1.4; }
+  .modal-box input, .modal-box textarea {
+    width: 100%;
+    padding: 8px;
+    background: #020617;
+    border: 1px solid #334155;
+    color: #fff;
+    border-radius: 6px;
+    margin-bottom: 12px;
+    font-size: 12px;
+  }
+  .modal-btns { display: flex; gap: 8px; }
+  .modal-btns button { flex: 1; padding: 9px; border: none; border-radius: 6px; font-weight: 900; cursor: pointer; }
+  .btn-ok { background: #22c55e; color: #052e16; }
+  .btn-death { background: #ef4444; color: #ffffff; }
+  .btn-cancel { background: #334155; color: #f8fafc; }
+
+  @media (max-width: 920px) {
+    .main-arena { flex-direction: column; }
+    .bio-dual-panel { grid-template-columns: 1fr; }
+    .lcd-body { grid-template-columns: 1fr; }
+    .lcd-left { border-right: none; border-bottom: 1px solid #262b33; }
+    .lcd-right { display: grid; grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="main-arena">
+    <!-- 좌측: 응급실 생존 모니터 + 정자 현미경 -->
+    <div class="device-wrapper">
+      <div class="alarm-beacon"></div>
+
+      <div class="device-top-label">
+        <div class="patient-badge" id="patientHeader">PATIENT: 형수 01호기 (생존 가동 중)</div>
+        <div class="model-name">TRAZE 12-A</div>
+      </div>
+
+      <div class="lcd-screen">
+        <div class="lcd-status-bar">
+          <div class="status-left" id="startText">START 2024-10-01 10:00</div>
+          <div class="status-center">⚠️ NO SMOKING OR DIE</div>
+          <div class="status-right" id="clockNow">00:00:00</div>
+        </div>
+
+        <div class="lcd-body">
+          <div class="lcd-left">
+            <!-- 상단 듀얼 생체 모니터: 심전도(ECG) + 정자 현미경(SPERM SCAN) -->
+            <div class="bio-dual-panel">
+              <div class="bio-box">
+                <div class="wave-header">
+                  <span>ECG1 I x1</span>
+                  <span>74 BPM</span>
+                </div>
+                <canvas id="ecgCanvas" width="240" height="86"></canvas>
+              </div>
+
+              <div class="bio-box sperm-box">
+                <div class="sperm-header">
+                  <span>🔬 SPERM SCAN (400x)</span>
+                  <span id="spermStageTag" style="color:#f87171;">LV.1</span>
+                </div>
+                <canvas id="spermCanvas" width="280" height="86"></canvas>
+                <div class="sperm-warn-tag" id="spermWarnTag">⚠️ 단독 1마리 빈사</div>
+                <div class="sperm-overlay-tag" id="spermCountTag">개체수: 1마리</div>
+              </div>
+            </div>
+
+            <!-- 5칸 초대형 전광판 -->
+            <div class="main-timer-wrap">
+              <div class="timer-caption">
+                <span>SURVIVAL ELAPSED TIMER</span>
+                <span id="nextLvText">NEXT LV: 100H</span>
+              </div>
+              <div class="five-grid">
+                <div class="t-box">
+                  <div class="t-num" id="hourBox">00</div>
+                  <div class="t-unit">시간</div>
+                </div>
+                <div class="t-box">
+                  <div class="t-num" id="minBox">00</div>
+                  <div class="t-unit">분</div>
+                </div>
+                <div class="t-box sec">
+                  <div class="t-num" id="secBox">00</div>
+                  <div class="t-unit">초</div>
+                </div>
+                <div class="t-box ms">
+                  <div class="t-num" id="msBox">000</div>
+                  <div class="t-unit">밀리초</div>
+                </div>
+                <div class="t-box ns">
+                  <div class="t-num" id="nsBox">000</div>
+                  <div class="t-unit">나노초</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3칸 누적 전광판 -->
+            <div class="cumul-grid">
+              <div class="c-box">
+                <div class="c-label">총 누적 분</div>
+                <div class="c-val" id="totalMinBox">0</div>
+              </div>
+              <div class="c-box sec">
+                <div class="c-label">총 누적 초</div>
+                <div class="c-val" id="totalSecBox">0</div>
+              </div>
+              <div class="c-box micro">
+                <div class="c-label">총 마이크로초 (μs)</div>
+                <div class="c-val" id="totalUsBox">0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 우측 생체 수치 패널 -->
+          <div class="lcd-right">
+            <div class="param-block p-green">
+              <div class="param-top"><span>LIFE +</span><span>생명 연장</span></div>
+              <div class="param-main" id="lifeGained">+0h 00m</div>
+              <div class="param-sub" id="lifeSecSub">+00.000 sec</div>
+            </div>
+
+            <div class="param-block p-cyan">
+              <div class="param-top"><span>SPERM LV</span><span>1Lv = 1마리</span></div>
+              <div class="param-main" id="levelBox">Lv.1</div>
+              <div class="param-sub" id="levelTitle">단독 1마리 잿빛 올챙이</div>
+            </div>
+
+            <div class="param-block p-yellow">
+              <div class="param-top"><span>MOTILITY</span><span>정자 활동성</span></div>
+              <div class="param-main" id="motilityBox">3.5%</div>
+              <div class="param-sub" id="spermStatusSub">거의 정지 (니코틴 마비)</div>
+            </div>
+
+            <div class="param-block p-white">
+              <div class="param-top"><span>SURVIVAL</span><span>생존일 / 차단</span></div>
+              <div class="param-main" id="dayBox">DAY 1</div>
+              <div class="param-sub" id="cigsSub" style="color:#4ade80;">차단 0.0개비</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lcd-bottom-bar">
+          <span id="serialText">C.No: HYUNGSOO-01</span>
+          <span>FREEZE</span>
+          <span>LIVE</span>
+          <span>TREND</span>
+          <span>MENU</span>
+        </div>
+      </div>
+
+      <div class="device-controls">
+        <div class="hw-buttons">
+          <div class="hw-btn-group">
+            <span class="hw-label">사망(RESET)</span>
+            <button class="hw-btn power" onclick="openDeathModal()" title="흡연 시 정자 전멸 및 무덤 매장">⏻</button>
+          </div>
+          <div class="hw-btn-group">
+            <span class="hw-label">MAIN</span>
+            <button class="hw-btn">⌂</button>
+          </div>
+          <div class="hw-btn-group">
+            <span class="hw-label">SET</span>
+            <button class="hw-btn" onclick="openModal()" title="시작 시간 설정">⚙</button>
+          </div>
+          <div class="hw-btn-group">
+            <span class="hw-label">NIBP</span>
+            <button class="hw-btn">120/80</button>
+          </div>
+        </div>
+
+        <div class="brand-logo">AKAS</div>
+        <div class="hw-dial"></div>
+      </div>
+    </div>
+
+    <!-- 우측: 공동묘지 (무덤 봉분 + 비석 세트) -->
+    <div class="cemetery-panel">
+      <div class="cemetery-header">
+        <div class="cemetery-title">🪦 형수 공동묘지 & 명예의 전당</div>
+        <div class="cemetery-sub">니코틴에 패배해 묻힌 역대 형수의 무덤과 비석</div>
+      </div>
+
+      <div class="grave-yard" id="graveYard"></div>
+
+      <div class="cemetery-footer">
+        ※ 빨간 전원(⏻) 버튼 클릭 시 정자 전멸 후 새 무덤이 세워집니다.
+      </div>
+    </div>
+  </div>
+
+  <!-- 시간 설정 모달 -->
+  <div class="modal-overlay" id="setModal">
+    <div class="modal-box">
+      <h3>⚙ 생존 시작 시각 설정</h3>
+      <input type="datetime-local" id="startInput">
+      <div class="modal-btns">
+        <button class="btn-ok" onclick="saveStartTime()">적용</button>
+        <button class="btn-cancel" onclick="closeModal()">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 사망(매장) 및 유언 작성 모달 -->
+  <div class="modal-overlay" id="deathModal">
+    <div class="modal-box death-modal">
+      <h3 id="deathModalTitle">🪦 형수 01호기 사망 & 정자 전멸</h3>
+      <div class="modal-desc">담배 연기에 정자가 전멸했습니다. 비석에 새길 마지막 유언을 입력하십시오.</div>
+      <textarea id="willInput" rows="3" placeholder="마지막 유언을 입력하세요..."></textarea>
+      <div class="modal-btns">
+        <button class="btn-death" onclick="confirmBurial()">무덤 및 묘비 세우기</button>
+        <button class="btn-cancel" onclick="closeDeathModal()">취소</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  var DEFAULT_START = "2024-10-01T10:00";
+  var CIGS_PER_DAY = 20;
+  var LIFE_MINUTES_PER_CIG = 11;
+  var HOURS_PER_LEVEL = 100;
+
+  // 100시간 단위 정자 진화 스펙 (개체수는 level과 동일하게 1마리씩 증가)
+  var SPERM_EVOLUTION = [
+    { name: "단독 1마리 잿빛 올챙이", status: "거의 정지 (니코틴 마비)", speed: 0.055, color: "#64748b", glow: false },
+    { name: "니코틴 해독 유영체", status: "꼬리 운동 회복 개시", speed: 0.85, color: "#e2e8f0", glow: false },
+    { name: "쾌속 돌격 정예병", status: "직진 추진력 급상승", speed: 1.95, color: "#34d399", glow: true },
+    { name: "초전도체 황금 정자", status: "생식 기능 최상위 각성", speed: 3.2, color: "#facc15", glow: true }
+  ];
+
+  var DEFAULT_GRAVES = [];
+
+  var startInput = document.getElementById("startInput");
+  var savedStart = localStorage.getItem("hyungsoo_v1_start") || DEFAULT_START;
+  var graves = JSON.parse(localStorage.getItem("hyungsoo_v1_graves") || "null") || DEFAULT_GRAVES;
+  startInput.value = savedStart;
+
+  var baseWallTime = Date.now();
+  var basePerfTime = performance.now();
+
+  function pad2(num) { return num < 10 ? "0" + num : String(num); }
+  function pad3(num) { return num < 10 ? "00" + num : (num < 100 ? "0" + num : String(num)); }
+
+  function renderGraves() {
+    var yardEl = document.getElementById("graveYard");
+    yardEl.innerHTML = "";
+
+    if (graves.length === 0) {
+      yardEl.innerHTML =
+        '<div class="grave-empty">' +
+          '<div class="grave-empty-icon">🌿</div>' +
+          '<div class="grave-empty-title">묻힌 형수 없음</div>' +
+          '<div class="grave-empty-sub">아직 단 한 번도 니코틴에 패배하지 않았습니다.<br>1호기 무사고 가동 중.</div>' +
+        '</div>';
+    }
+
+    for (var i = 0; i < graves.length; i++) {
+      var g = graves[i];
+      var scene = document.createElement("div");
+      scene.className = "grave-scene";
+      scene.innerHTML =
+        '<div class="moon-glow"></div>' +
+        '<div class="tomb-and-mound">' +
+          '<div class="mound-visual">' +
+            '<div class="mound-dome">' +
+              '<div class="mound-cross">✝</div>' +
+              '<div class="mound-tag">' + g.id + ' 묘</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="stone-visual">' +
+            '<div class="tombstone">' +
+              '<div class="stone-rip">R.I.P</div>' +
+              '<div class="stone-name">故 ' + g.id + '</div>' +
+              '<div class="stone-date">' + g.birth + ' ~ ' + g.death + '</div>' +
+              '<div class="stone-record">🏆 ' + g.durationText + '</div>' +
+              '<div class="stone-will">' +
+                '<span class="will-tag">[유언]</span>' +
+                '"' + g.will + '"' +
+              '</div>' +
+            '</div>' +
+            '<div class="stone-pedestal"></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="cemetery-ground">' +
+          '<span>🌿</span><span>🌱</span><span>🕯️</span><span>🌱</span><span>🌿</span>' +
+        '</div>';
+      yardEl.appendChild(scene);
+    }
+
+    var currentNum = pad2(graves.length + 1);
+    document.getElementById("patientHeader").textContent = "PATIENT: 형수 " + currentNum + "호기 (생존 가동 중)";
+    document.getElementById("serialText").textContent = "C.No: HYUNGSOO-" + currentNum;
+  }
+
+  /* ================= 1. 심전도(ECG) 캔버스 ================= */
+  var ecgCanvas = document.getElementById("ecgCanvas");
+  var ecgCtx = ecgCanvas.getContext("2d");
+  var ecgX = 0;
+  var ecgHistory = [];
+
+  function drawECG(perfNow) {
+    var w = ecgCanvas.width;
+    var h = ecgCanvas.height;
+    var mid = h / 2;
+
+    var cycle = (perfNow % 820) / 820;
+    var y = mid;
+    if (cycle > 0.10 && cycle < 0.15) y = mid - 7;
+    else if (cycle >= 0.18 && cycle < 0.21) y = mid + 11;
+    else if (cycle >= 0.21 && cycle < 0.25) y = mid - 30;
+    else if (cycle >= 0.25 && cycle < 0.29) y = mid + 18;
+    else if (cycle >= 0.36 && cycle < 0.46) y = mid - 12;
+
+    ecgX = (ecgX + 2.2) % w;
+    ecgHistory.push({ x: ecgX, y: y });
+    if (ecgHistory.length > 85) ecgHistory.shift();
+
+    ecgCtx.fillStyle = "#04070c";
+    ecgCtx.fillRect(0, 0, w, h);
+
+    ecgCtx.lineWidth = 2;
+    for (var i = 1; i < ecgHistory.length; i++) {
+      var p1 = ecgHistory[i - 1];
+      var p2 = ecgHistory[i];
+      if (p2.x < p1.x) continue;
+      ecgCtx.strokeStyle = "rgba(34, 197, 94, " + (i / ecgHistory.length) + ")";
+      ecgCtx.beginPath();
+      ecgCtx.moveTo(p1.x, p1.y);
+      ecgCtx.lineTo(p2.x, p2.y);
+      ecgCtx.stroke();
+    }
+
+    var last = ecgHistory[ecgHistory.length - 1];
+    if (last) {
+      ecgCtx.fillStyle = "#bbf7d0";
+      ecgCtx.beginPath();
+      ecgCtx.arc(last.x, last.y, 2.8, 0, Math.PI * 2);
+      ecgCtx.fill();
+    }
+  }
+
+  /* ================= 2. 실시간 정자 현미경(SPERM SCAN) 캔버스 ================= */
+  var spermCanvas = document.getElementById("spermCanvas");
+  var sCtx = spermCanvas.getContext("2d");
+  var sperms = [];
+  var isDeadFlash = false;
+
+  // 첫 번째 개체(Lv.1 단독 정자)는 화면 정중앙 근처에 배치
+  sperms.push({
+    x: spermCanvas.width * 0.48,
+    y: spermCanvas.height * 0.48,
+    angle: 0.4,
+    phase: 1.2
+  });
+
+  // Lv.2 이후 추가될 최대 50마리 풀 초기화
+  for (var k = 1; k < 50; k++) {
+    sperms.push({
+      x: 20 + Math.random() * (spermCanvas.width - 40),
+      y: 16 + Math.random() * (spermCanvas.height - 32),
+      angle: Math.random() * Math.PI * 2,
+      phase: Math.random() * 10
+    });
+  }
+
+  function drawSpermMicroscope(perfNow, level, stageIdx) {
+    var w = spermCanvas.width;
+    var h = spermCanvas.height;
+    var spec = SPERM_EVOLUTION[stageIdx];
+
+    sCtx.fillStyle = isDeadFlash ? "#3f0d12" : (stageIdx === 0 ? "#0a0e0d" : "#03140f");
+    sCtx.fillRect(0, 0, w, h);
+
+    sCtx.strokeStyle = "rgba(52, 211, 153, 0.08)";
+    sCtx.lineWidth = 1;
+    sCtx.beginPath();
+    sCtx.moveTo(w / 2, 0); sCtx.lineTo(w / 2, h);
+    sCtx.moveTo(0, h / 2); sCtx.lineTo(w, h / 2);
+    sCtx.stroke();
+
+    // 레벨 1당 정자 1개씩 정확히 렌더링 (최대 50개)
+    var activeCount = Math.min(level, sperms.length);
+
+    for (var i = 0; i < activeCount; i++) {
+      var sp = sperms[i];
+
+      if (!isDeadFlash) {
+        if (stageIdx === 0) {
+          // Lv.1 단독 1마리: 제자리에서 방향 못 잡고 바들바들 떨며 겨우 꿈틀거림
+          sp.angle += Math.sin(perfNow * 0.004 + sp.phase) * 0.085;
+          sp.x += Math.cos(sp.angle) * spec.speed;
+          sp.y += Math.sin(sp.angle) * spec.speed;
+        } else {
+          var turnNoise = Math.sin(perfNow * 0.003 + sp.phase) * 0.035;
+          sp.angle += turnNoise;
+          sp.x += Math.cos(sp.angle) * spec.speed;
+          sp.y += Math.sin(sp.angle) * spec.speed;
+        }
+
+        if (sp.x < -15) sp.x = w + 15;
+        if (sp.x > w + 15) sp.x = -15;
+        if (sp.y < -15) sp.y = h + 15;
+        if (sp.y > h + 15) sp.y = -15;
+      }
+
+      sCtx.save();
+      sCtx.translate(sp.x, sp.y);
+      sCtx.rotate(sp.angle);
+
+      // Lv.1은 몽당꼬리(5px), 레벨 오르면 길고 힘찬 꼬리
+      var tailLen = stageIdx === 0 ? 5 : (14 + stageIdx * 3);
+      var freqSpeed = stageIdx === 0 ? 0.006 : (0.015 + stageIdx * 0.008);
+      var freq = isDeadFlash ? 0 : (perfNow * freqSpeed + sp.phase);
+
+      sCtx.strokeStyle = isDeadFlash ? "#475569" : spec.color;
+      sCtx.lineWidth = stageIdx === 0 ? 1.1 : (stageIdx >= 2 ? 1.8 : 1.3);
+      sCtx.beginPath();
+      sCtx.moveTo(0, 0);
+      for (var t = 1; t <= tailLen; t += 1.5) {
+        var amp = (t / tailLen) * (stageIdx === 0 ? 0.9 : 3.6);
+        var ty = Math.sin(freq - t * 0.38) * amp;
+        sCtx.lineTo(-t, ty);
+      }
+      sCtx.stroke();
+
+      // 머리(Head) 그리기
+      sCtx.fillStyle = isDeadFlash ? "#64748b" : spec.color;
+      if (spec.glow && !isDeadFlash) {
+        sCtx.shadowColor = spec.color;
+        sCtx.shadowBlur = 8;
+      }
+      sCtx.beginPath();
+      if (stageIdx === 0) {
+        sCtx.ellipse(1.5, 0.4, 2.2, 1.9, 0.3, 0, Math.PI * 2);
+      } else {
+        sCtx.ellipse(2, 0, 3.8, 2.1, 0, 0, Math.PI * 2);
+      }
+      sCtx.fill();
+
+      sCtx.restore();
+    }
+  }
+
+  function toLocalInputFormat(d) {
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + "T" + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  }
+
+  function formatShortDate(d) {
+    return String(d.getFullYear()).slice(2) + "." + pad2(d.getMonth() + 1) + "." + pad2(d.getDate()) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  }
+
+  function openModal() { document.getElementById("setModal").style.display = "flex"; }
+  function closeModal() { document.getElementById("setModal").style.display = "none"; }
+
+  function saveStartTime() {
+    if (!startInput.value) return;
+    savedStart = startInput.value;
+    localStorage.setItem("hyungsoo_v1_start", savedStart);
+    closeModal();
+  }
+
+  function openDeathModal() {
+    var currentNum = pad2(graves.length + 1);
+    document.getElementById("deathModalTitle").textContent = "🪦 형수 " + currentNum + "호기 사망 & 정자 전멸";
+    document.getElementById("willInput").value = "";
+    document.getElementById("deathModal").style.display = "flex";
+  }
+
+  function closeDeathModal() {
+    document.getElementById("deathModal").style.display = "none";
+  }
+
+  function confirmBurial() {
+    var currentNum = pad2(graves.length + 1);
+    var willText = document.getElementById("willInput").value.trim();
+    if (!willText) {
+      willText = "할 말이 없다... 니코틴의 노예로 생을 마감한다...";
+    }
+
+    var parts = savedStart.split("T");
+    var dp = parts[0].split("-");
+    var tp = parts[1].split(":");
+    var startObj = new Date(Number(dp[0]), Number(dp[1]) - 1, Number(dp[2]), Number(tp[0]), Number(tp[1]), 0);
+    var nowObj = new Date();
+
+    var diffSec = Math.max(0, Math.floor((nowObj.getTime() - startObj.getTime()) / 1000));
+    var h = Math.floor(diffSec / 3600);
+    var m = pad2(Math.floor((diffSec % 3600) / 60));
+    var s = pad2(diffSec % 60);
+
+    graves.push({
+      id: "형수 " + currentNum,
+      birth: formatShortDate(startObj),
+      death: formatShortDate(nowObj),
+      durationText: h + "시간 " + m + "분 " + s + "초",
+      will: willText
+    });
+
+    savedStart = toLocalInputFormat(nowObj);
+    localStorage.setItem("hyungsoo_v1_graves", JSON.stringify(graves));
+    localStorage.setItem("hyungsoo_v1_start", savedStart);
+    startInput.value = savedStart;
+
+    closeDeathModal();
+    renderGraves();
+
+    isDeadFlash = true;
+    setTimeout(function() { isDeadFlash = false; }, 1800);
+  }
+
+  function updateLoop() {
+    var parts = savedStart.split("T");
+    var dParts = parts[0].split("-");
+    var tParts = parts[1].split(":");
+    var start = new Date(Number(dParts[0]), Number(dParts[1]) - 1, Number(dParts[2]), Number(tParts[0]), Number(tParts[1]), 0);
+
+    var perfNow = performance.now();
+    var exactNowMs = baseWallTime + (perfNow - basePerfTime);
+    var nowObj = new Date(exactNowMs);
+
+    document.getElementById("startText").textContent = "START " + parts[0] + " " + parts[1];
+    document.getElementById("clockNow").textContent = pad2(nowObj.getHours()) + ":" + pad2(nowObj.getMinutes()) + ":" + pad2(nowObj.getSeconds());
+
+    var diffMs = Math.max(0, exactNowMs - start.getTime());
+
+    var totalSeconds = Math.floor(diffMs / 1000);
+    var totalMinutes = Math.floor(totalSeconds / 60);
+    var totalHours = Math.floor(totalSeconds / 3600);
+    var days = Math.floor(totalSeconds / 86400);
+
+    var remMinutes = Math.floor((totalSeconds % 3600) / 60);
+    var remSeconds = totalSeconds % 60;
+    var remMillis = Math.floor(diffMs % 1000);
+
+    var totalMicros = Math.floor(diffMs * 1000);
+    var nanoSub3 = Math.floor(((diffMs % 1) * 1000000) % 1000);
+
+    document.getElementById("hourBox").textContent = pad2(totalHours);
+    document.getElementById("minBox").textContent = pad2(remMinutes);
+    document.getElementById("secBox").textContent = pad2(remSeconds);
+    document.getElementById("msBox").textContent = pad3(remMillis);
+    document.getElementById("nsBox").textContent = pad3(nanoSub3);
+
+    document.getElementById("totalMinBox").textContent = totalMinutes.toLocaleString();
+    document.getElementById("totalSecBox").textContent = totalSeconds.toLocaleString();
+    document.getElementById("totalUsBox").textContent = totalMicros.toLocaleString();
+
+    var daysFraction = diffMs / (1000 * 60 * 60 * 24);
+    var cigsAvoided = daysFraction * CIGS_PER_DAY;
+    var lifeGainedMs = cigsAvoided * LIFE_MINUTES_PER_CIG * 60 * 1000;
+    var lifeTotalSecs = Math.floor(lifeGainedMs / 1000);
+
+    var lifeHours = Math.floor(lifeTotalSecs / 3600);
+    var lifeMins = pad2(Math.floor((lifeTotalSecs % 3600) / 60));
+    var lifeSecs = pad2(lifeTotalSecs % 60);
+    var lifeMs3 = pad3(Math.floor(lifeGainedMs % 1000));
+
+    document.getElementById("lifeGained").textContent = "+" + lifeHours + "h " + lifeMins + "m";
+    document.getElementById("lifeSecSub").textContent = "+" + lifeSecs + "." + lifeMs3 + " sec";
+
+    var level = Math.floor(totalHours / HOURS_PER_LEVEL) + 1;
+    var stageIdx = Math.min(level - 1, SPERM_EVOLUTION.length - 1);
+    var spec = SPERM_EVOLUTION[stageIdx];
+
+    drawECG(perfNow);
+    drawSpermMicroscope(perfNow, level, stageIdx);
+
+    var warnEl = document.getElementById("spermWarnTag");
+    if (isDeadFlash) {
+      warnEl.style.display = "block";
+      warnEl.textContent = "☠️ 전원 사망";
+      document.getElementById("spermCountTag").textContent = "생존: 0마리";
+    } else if (stageIdx === 0) {
+      warnEl.style.display = "block";
+      warnEl.textContent = "⚠️ 단독 1마리 빈사";
+      document.getElementById("spermCountTag").textContent = "개체수: " + level + "마리";
+    } else {
+      warnEl.style.display = "none";
+      document.getElementById("spermCountTag").textContent = "개체수: " + level + "마리";
+    }
+
+    document.getElementById("spermStageTag").textContent = isDeadFlash ? "DEAD" : "LV." + level;
+    document.getElementById("spermStageTag").style.color = stageIdx === 0 ? "#f87171" : "#34d399";
+
+    document.getElementById("levelBox").textContent = "Lv." + level;
+    document.getElementById("levelTitle").textContent = spec.name;
+
+    var motility = Math.min(99.9, 3.5 + (totalHours / 300) * 96.4 + ((totalSeconds % 3600) / 3600) * 0.32);
+    document.getElementById("motilityBox").textContent = isDeadFlash ? "0.0%" : motility.toFixed(1) + "%";
+    document.getElementById("spermStatusSub").textContent = isDeadFlash ? "니코틴 쇼크 전멸" : spec.status;
+
+    var remainHours = Math.floor((level * HOURS_PER_LEVEL * 3600 - totalSeconds) / 3600);
+    document.getElementById("nextLvText").textContent = "NEXT +1 SPERM: " + remainHours + "H LEFT";
+
+    document.getElementById("dayBox").textContent = "DAY " + (days + 1);
+    document.getElementById("cigsSub").textContent = "차단 " + cigsAvoided.toFixed(1) + "개비";
+
+    requestAnimationFrame(updateLoop);
+  }
+
+  renderGraves();
+  requestAnimationFrame(updateLoop);
+</script>
+</body>
+</html>
