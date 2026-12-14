@@ -488,6 +488,8 @@
     margin-bottom: 12px;
     font-size: 12px;
   }
+  .modal-label { display: block; font-size: 11px; color: #fca5a5; font-weight: 900; margin-bottom: 4px; text-align: left; }
+  .modal-error { font-size: 11px; color: #f87171; min-height: 14px; margin-bottom: 6px; text-align: left; }
   .modal-btns { display: flex; gap: 8px; }
   .modal-btns button { flex: 1; padding: 9px; border: none; border-radius: 6px; font-weight: 900; cursor: pointer; }
   .btn-ok { background: #22c55e; color: #052e16; }
@@ -684,8 +686,11 @@
   <!-- 사망(매장) 및 유언 작성 모달 -->
   <div class="modal-overlay" id="deathModal">
     <div class="modal-box death-modal">
-      <h3 id="deathModalTitle">🪦 기훈 02호기 사망 & 정자 전멸</h3>
+      <h3 id="deathModalTitle">🪦 기훈 03호기 사망 & 정자 전멸</h3>
       <div class="modal-desc">담배 연기에 정자가 전멸했습니다. 비석에 새길 마지막 유언을 입력하십시오.</div>
+      <label class="modal-label" for="deathInput">사망(흡연) 시각</label>
+      <input type="datetime-local" id="deathInput">
+      <div class="modal-error" id="deathError"></div>
       <textarea id="willInput" rows="3" placeholder="마지막 유언을 입력하세요..."></textarea>
       <div class="modal-btns">
         <button class="btn-death" onclick="confirmBurial()">무덤 및 묘비 세우기</button>
@@ -695,7 +700,7 @@
   </div>
 
 <script>
-  var DEFAULT_START = "2026-12-09T20:30";
+  var DEFAULT_START = "2026-12-11T23:21";
   var CIGS_PER_DAY = 20;
   var LIFE_MINUTES_PER_CIG = 11;
   var HOURS_PER_LEVEL = 100;
@@ -715,12 +720,19 @@
       death: "26.12.09 20:30",
       durationText: "11시간 30분 00초",
       will: "외박은따묵따묵"
+    },
+    {
+      id: "기훈 02",
+      birth: "26.12.09 20:30",
+      death: "26.12.11 23:21",
+      durationText: "50시간 51분 00초",
+      will: "막담!"
     }
   ];
 
   var startInput = document.getElementById("startInput");
-  var savedStart = localStorage.getItem("gihoon_v7_start") || DEFAULT_START;
-  var graves = JSON.parse(localStorage.getItem("gihoon_v7_graves") || "null") || DEFAULT_GRAVES;
+  var savedStart = localStorage.getItem("gihoon_v8_start") || DEFAULT_START;
+  var graves = JSON.parse(localStorage.getItem("gihoon_v8_graves") || "null") || DEFAULT_GRAVES;
   startInput.value = savedStart;
 
   var baseWallTime = Date.now();
@@ -934,7 +946,7 @@
   function saveStartTime() {
     if (!startInput.value) return;
     savedStart = startInput.value;
-    localStorage.setItem("gihoon_v7_start", savedStart);
+    localStorage.setItem("gihoon_v8_start", savedStart);
     closeModal();
   }
 
@@ -942,6 +954,12 @@
     var currentNum = pad2(graves.length + 1);
     document.getElementById("deathModalTitle").textContent = "🪦 기훈 " + currentNum + "호기 사망 & 정자 전멸";
     document.getElementById("willInput").value = "";
+    var deathInput = document.getElementById("deathInput");
+    var nowStr = toLocalInputFormat(new Date());
+    deathInput.min = savedStart;
+    deathInput.max = nowStr;
+    deathInput.value = nowStr;
+    document.getElementById("deathError").textContent = "";
     document.getElementById("deathModal").style.display = "flex";
   }
 
@@ -949,8 +967,27 @@
     document.getElementById("deathModal").style.display = "none";
   }
 
+  function parseLocalInput(str) {
+    var p = str.split("T");
+    var d = p[0].split("-");
+    var t = p[1].split(":");
+    return new Date(Number(d[0]), Number(d[1]) - 1, Number(d[2]), Number(t[0]), Number(t[1]), 0);
+  }
+
   function confirmBurial() {
     var currentNum = pad2(graves.length + 1);
+    var errEl = document.getElementById("deathError");
+    var deathVal = document.getElementById("deathInput").value;
+    if (!deathVal) { errEl.textContent = "사망 시각을 입력하세요."; return; }
+    var nowObj = parseLocalInput(deathVal);
+    if (nowObj.getTime() < parseLocalInput(savedStart).getTime()) {
+      errEl.textContent = "사망 시각은 생존 시작 시각 이후여야 합니다.";
+      return;
+    }
+    if (nowObj.getTime() > Date.now()) {
+      errEl.textContent = "미래 시각은 설정할 수 없습니다.";
+      return;
+    }
     var willText = document.getElementById("willInput").value.trim();
     if (!willText) {
       willText = "할 말이 없다... 니코틴의 노예로 생을 마감한다...";
@@ -960,7 +997,6 @@
     var dp = parts[0].split("-");
     var tp = parts[1].split(":");
     var startObj = new Date(Number(dp[0]), Number(dp[1]) - 1, Number(dp[2]), Number(tp[0]), Number(tp[1]), 0);
-    var nowObj = new Date();
 
     var diffSec = Math.max(0, Math.floor((nowObj.getTime() - startObj.getTime()) / 1000));
     var h = Math.floor(diffSec / 3600);
@@ -976,8 +1012,8 @@
     });
 
     savedStart = toLocalInputFormat(nowObj);
-    localStorage.setItem("gihoon_v7_graves", JSON.stringify(graves));
-    localStorage.setItem("gihoon_v7_start", savedStart);
+    localStorage.setItem("gihoon_v8_graves", JSON.stringify(graves));
+    localStorage.setItem("gihoon_v8_start", savedStart);
     startInput.value = savedStart;
 
     closeDeathModal();
