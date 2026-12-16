@@ -342,6 +342,7 @@
   .grave-empty-sub { font-size: 11px; color: #94a3b8; margin-top: 6px; line-height: 1.6; }
 
   .grave-scene {
+    flex-shrink: 0;
     background: linear-gradient(180deg, #111827 0%, #0f1c14 70%, #16261a 100%);
     border: 1px solid #2d3b32;
     border-radius: 14px;
@@ -756,7 +757,7 @@
         '</div>';
     }
 
-    for (var i = 0; i < graves.length; i++) {
+    for (var i = graves.length - 1; i >= 0; i--) {
       var g = graves[i];
       var scene = document.createElement("div");
       scene.className = "grave-scene";
@@ -788,6 +789,7 @@
         '</div>';
       yardEl.appendChild(scene);
     }
+    yardEl.scrollTop = 0;
 
     var currentNum = pad2(graves.length + 1);
     document.getElementById("patientHeader").textContent = "PATIENT: 형수 " + currentNum + "호기 (생존 가동 중)";

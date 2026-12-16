@@ -325,6 +325,7 @@
   }
 
   .grave-scene {
+    flex-shrink: 0;
     background: linear-gradient(180deg, #111827 0%, #0f1c14 70%, #16261a 100%);
     border: 1px solid #2d3b32;
     border-radius: 14px;
@@ -745,7 +746,7 @@
     var yardEl = document.getElementById("graveYard");
     yardEl.innerHTML = "";
 
-    for (var i = 0; i < graves.length; i++) {
+    for (var i = graves.length - 1; i >= 0; i--) {
       var g = graves[i];
       var scene = document.createElement("div");
       scene.className = "grave-scene";
@@ -777,6 +778,7 @@
         '</div>';
       yardEl.appendChild(scene);
     }
+    yardEl.scrollTop = 0;
 
     var currentNum = pad2(graves.length + 1);
     document.getElementById("patientHeader").textContent = "PATIENT: 기훈 " + currentNum + "호기 (생존 가동 중)";
