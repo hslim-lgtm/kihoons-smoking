@@ -701,7 +701,7 @@
   </div>
 
 <script>
-  var DEFAULT_START = "2026-12-11T23:21";
+  var DEFAULT_START = "2026-12-15T23:20";
   var CIGS_PER_DAY = 20;
   var LIFE_MINUTES_PER_CIG = 11;
   var HOURS_PER_LEVEL = 100;
@@ -728,12 +728,24 @@
       death: "26.12.11 23:21",
       durationText: "50시간 51분 00초",
       will: "막담!"
+    },
+    {
+      id: "기훈 03",
+      birth: "26.12.11 23:21",
+      death: "26.12.15 23:20",
+      durationText: "95시간 59분 00초",
+      will: "네번째야 보지말자"
     }
   ];
 
   var startInput = document.getElementById("startInput");
   var savedStart = localStorage.getItem("gihoon_v8_start") || DEFAULT_START;
   var graves = JSON.parse(localStorage.getItem("gihoon_v8_graves") || "null") || DEFAULT_GRAVES;
+  // 코드에 박힌 기록이 브라우저에 저장된 기록보다 최신이면 코드 기록을 우선한다
+  if (graves.length <= DEFAULT_GRAVES.length) {
+    graves = DEFAULT_GRAVES;
+    if (savedStart < DEFAULT_START) savedStart = DEFAULT_START;
+  }
   startInput.value = savedStart;
 
   var baseWallTime = Date.now();
